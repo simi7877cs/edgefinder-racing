@@ -5,10 +5,10 @@ import numpy as np
 import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
-=====================================================
+
 EDGEFINDER RACING V3
 STATISTICAL PREDICTION PLATFORM
-=====================================================
+
 st.set_page_config(
 page_title="EdgeFinder Racing V3",
 page_icon="🏇",
@@ -19,9 +19,9 @@ st.caption(
 "Statistical horse performance | Race analysis | "
 "Predicted rankings"
 )
-=====================================================
+
 SIDEBAR
-=====================================================
+
 with st.sidebar:
 st.header("Model configuration")
 st.write("API: The Racing API")
@@ -35,9 +35,9 @@ st.write("Stage 4: Statistical scoring")
 st.write("Stage 5: Historical analysis")
 st.divider()
 st.caption("EdgeFinder V3.0")
-=====================================================
+
 SETTINGS
-=====================================================
+
 st.header("Model settings")
 col1, col2 = st.columns(2)
 with col1:
@@ -52,9 +52,9 @@ form_weight = st.slider(
 )
 if rating_weight + form_weight == 0:
 st.warning("At least one scoring weight must be above zero.")
-=====================================================
+
 DATA EXTRACTION
-=====================================================
+
 def first_value(data, keys):
 for key in keys:
 value = data.get(key)
@@ -177,9 +177,9 @@ walk(value, context)
 walk(payload.get("data", payload))
 return races
 
-=====================================================
+
 NUMERIC DATA
-=====================================================
+
 def number(value):
 if value is None:
 return None
@@ -205,9 +205,9 @@ return str(status).strip().lower() in [
 "true"
 ]
 
-=====================================================
+
 FORM ANALYSIS
-=====================================================
+
 def form_analysis(form):
 if form is None:
 return None, 0
@@ -252,9 +252,9 @@ p * w for p, w in zip(points, weights)
 ) / sum(weights)
 return weighted_score, len(positions)
 
-=====================================================
+
 HISTORICAL DATA
-=====================================================
+
 st.divider()
 st.header("Historical performance database")
 st.write(
@@ -297,9 +297,9 @@ history_df = None
 except Exception as e:
 st.error(f"Could not read historical CSV: {e}")
 history_df = None
-=====================================================
+
 HISTORICAL HORSE STATISTICS
-=====================================================
+
 def horse_history(horse_name):
 if history_df is None:
 return None
@@ -339,9 +339,9 @@ return {
 "Place Rate": place_rate
 }
 
-=====================================================
+
 API CONNECTION
-=====================================================
+
 st.divider()
 st.header("Live racecards")
 today = datetime.now(
@@ -380,9 +380,9 @@ st.error(f"API connection error: {e}")
 except ValueError:
 st.error("Invalid API response.")
 
-=====================================================
+
 STATISTICAL SCORING
-=====================================================
+
 def calculate_race_scores(runners):
 active = [
 r for r in runners
@@ -527,9 +527,9 @@ else None
 )
 return results
 
-=====================================================
+
 MAIN DASHBOARD
-=====================================================
+
 if "racecard_data" in st.session_state:
 races = extract_races(
 st.session_state["racecard_data"]
@@ -729,18 +729,10 @@ st.info(
 with st.expander("Inspect original API JSON"):
 st.json(st.session_state["racecard_data"])
 
-=====================================================
+
 FOOTER
-=====================================================
+
 st.divider()
 st.caption(
 "EDGEFINDER RACING V3 | Statistical prediction platform"
 )
-
-Sent from Outlook for iOS
-
-From: Callum Steele <cal_23@hotmail.co.uk>
-Sent: Wednesday, 23 December 2026 12:34:25
-To: Callum Steele <calsteele16@icloud.com>
-Subject: Re:
-response = requests.get( "https://api.theracingapi.com/v1/racecards/free", params={"day": race_day.lower()}, auth=(username, password), timeout=30 )
