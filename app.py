@@ -265,20 +265,12 @@ if st.button(
             "RACING_API_PASSWORD"
         ]
 
-        response = requests.get(
-
-            "https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fapi.theracingapi.com%2Fv1%2Fracecards%2Ffree&data=05%7C02%7Ccsteele3%40anglianwater.co.uk%7C461edb87d178428c444008df60f0a20f%7Ce7ba1d022aa248d58185e3dc6bf7b86d%7C0%7C0%7C639336258783966345%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&sdata=JisQwCEcadEDG0jSF7%2FHBHYNQc9E5Lqg%2FUV1o5lKTUA%3D&reserved=0",
-
-            params={
-                "day": race_day.lower(),
-                "region_codes": ["gb", "ire"]
-            },
-
-            auth=(username, password),
-
-            timeout=30
-
-        )
+response = requests.get( 
+    "https://api.theracingapi.com/v1/racecards/free",
+    params={"day": race_day.lower()},
+    auth=(username, password), 
+    timeout=30
+)
 
         if response.status_code == 401:
 
