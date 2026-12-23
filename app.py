@@ -96,7 +96,8 @@ if st.button("Load racecards", type="primary"):
  st.error("API returned invalid JSON.")
  params={"day": day_value},
  auth=(username, password),
- timeout=30)
+ timeout=30
+ )
 
  if response.status_code == 401:
  st.error(
