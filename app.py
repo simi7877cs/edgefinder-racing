@@ -23,7 +23,31 @@ with st.sidebar:
     st.caption("V1 does not place bets or connect to bookmaker accounts.")
 st.subheader("🏇 Live Racing Data")
 
-race_date = st.date_input("Select racing date")
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+today = datetime.now(ZoneInfo("Europe/London")).date()
+
+date_choice = st.radio(
+    "Which racing would you like to analyse?",
+    ["Today", "Tomorrow", "Choose date"],
+    horizontal=True
+)
+
+if date_choice == "Today":
+    race_date = today
+
+elif date_choice == "Tomorrow":
+    race_date = today + timedelta(days=1)
+
+else:
+    race_date = st.date_input(
+        "Select racing date",
+        value=today,
+        min_value=today
+    )
+
+st.info(f"Showing racing for {race_date.strftime('%d %B %Y')}")
 
 if st.button("Load Racing Data"):
     try:
