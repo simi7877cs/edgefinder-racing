@@ -265,12 +265,12 @@ if st.button(
             "RACING_API_PASSWORD"
         ]
 
-response = requests.get(
-    "https://api.theracingapi.com/v1/racecards/free",
-    params={"day": race_day.lower()},
-    auth=(username, password), 
-    timeout=30
-)
+        response = requests.get(
+            "https://api.theracingapi.com/v1/racecards/free",
+            params={"day": race_day.lower()},
+            auth=(username, password), 
+            timeout=30
+        )
 
         if response.status_code == 401:
 
