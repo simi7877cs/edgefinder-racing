@@ -27,7 +27,7 @@ def get_credentials():
         username = st.secrets["RACING_API_USERNAME"]
         password = st.secrets["RACING_API_PASSWORD"]
         return username, password
- except Exception:
+    except Exception:
         return None, None
 
 
