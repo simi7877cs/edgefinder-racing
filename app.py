@@ -58,21 +58,25 @@ today = datetime.now(
 api_day = st.radio(
  "Select racecards",
  ["Today", "Tomorrow"],
- horizontal=True
+    horizontal=True
 )
 
 if st.button("Load racecards", type="primary"):
 
- try:
- username = st.secrets["RACING_API_USERNAME"]
- password = st.secrets["RACING_API_PASSWORD"]
+    try:
+        username = st.secrets["RACING_API_USERNAME"]
+        password = st.secrets["RACING_API_PASSWORD"]
 
- day_value = (
- "today" if api_day == "Today" else "tomorrow"
- )
+        day_value = (
+            "today" if api_day == "Today" else "tomorrow"
+        )
 
- response = requests.get(
- "https://api.theracingapi.com/v1/racecards/free",
+        response = requests.get(
+            "https://api.theracingapi.com/v1/racecards/free",
+            params={"day": day_value},
+            auth=(username, password),
+            timeout=30
+        )
  params={"day": day_value},
  auth=(username, password),
  timeout=30
