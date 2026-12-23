@@ -1,12 +1,13 @@
 import streamlit as st
 import requests
 import json
+import pandas as pd
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 # ==========================================
 # EDGEFINDER RACING V2
-# STAGE 1 - API CONNECTION
+# STAGE 2 - RACE CARD EXTRACTION
 # ==========================================
 
 st.set_page_config(
@@ -21,54 +22,231 @@ st.caption(
     "UK & Ireland | Flat | All Weather | National Hunt"
 )
 
-st.info(
-    "Stage 1: Establishing a reliable live racecard connection."
-)
-
 # ==========================================
 # SIDEBAR
 # ==========================================
 
 with st.sidebar:
+
     st.header("Model settings")
 
     st.write("API subscription: Free")
 
-    st.write("Available racecards:")
-    st.write("- Today")
-    st.write("- Tomorrow")
+    st.write("Stage 1: API connection")
+    st.write("Stage 2: Racecard extraction")
 
     st.divider()
 
-    st.caption("Version 2.0.0")
-    st.caption("No automatic betting.")
+    st.caption("Version 2.0.2")
 
 # ==========================================
-# DATE AND TIME
+# RACE EXTRACTION FUNCTION
 # ==========================================
+
+def extract_races(payload):
+
+    races = []
+
+    def walk(obj, inherited=None):
+
+        if inherited is None:
+            inherited = {}
+
+        if isinstance(obj, list):
+
+            for item in obj:
+                walk(item, inherited)
+
+            return
+
+        if not isinstance(obj, dict):
+            return
+
+        context = inherited.copy()
+
+        fields = [
+            "race_id",
+            "course",
+            "course_name",
+            "race_time",
+            "off_time",
+            "time",
+            "race_name",
+            "date",
+            "race_date",
+            "distance",
+            "distance_f",
+            "going",
+            "race_type",
+            "type",
+            "class",
+            "age_band",
+            "prize"
+        ]
+
+        for field in fields:
+
+            if obj.get(field) is not None:
+                context[field] = obj[field]
+
+        runners = obj.get("runners")
+
+        if isinstance(runners, list):
+
+            race_runners = []
+
+            for runner in runners:
+
+                if not isinstance(runner, dict):
+                    continue
+
+                horse = (
+                    runner.get("horse_name")
+                    or runner.get("horse")
+                    or runner.get("runner_name")
+                    or runner.get("name")
+                )
+
+                if isinstance(horse, dict):
+
+                    horse = (
+                        horse.get("name")
+                        or horse.get("horse_name")
+                    )
+
+                if not horse:
+                    continue
+
+                race_runners.append({
+
+                    "Horse": horse,
+
+                    "Jockey": (
+                        runner.get("jockey_name")
+                        or runner.get("jockey")
+                    ),
+
+                    "Trainer": (
+                        runner.get("trainer_name")
+                        or runner.get("trainer")
+                    ),
+
+                    "Age": runner.get("age"),
+
+                    "Official Rating": (
+                        runner.get("official_rating")
+                        or runner.get("or")
+                    ),
+
+                    "Weight": (
+                        runner.get("weight")
+                        or runner.get("lbs")
+                    ),
+
+                    "Draw": runner.get("draw"),
+
+                    "Number": (
+                        runner.get("number")
+                        or runner.get("cloth_number")
+                    ),
+
+                    "Form": runner.get("form"),
+
+                    "Odds": (
+                        runner.get("odds")
+                        or runner.get("decimal_odds")
+                    ),
+
+                    "Status": (
+                        runner.get("status")
+                        or runner.get("non_runner")
+                    )
+
+                })
+
+            if race_runners:
+
+                race_record = {
+
+                    "Race ID": (
+                        context.get("race_id")
+                        or context.get("id")
+                    ),
+
+                    "Course": (
+                        context.get("course")
+                        or context.get("course_name")
+                    ),
+
+                    "Time": (
+                        context.get("race_time")
+                        or context.get("off_time")
+                        or context.get("time")
+                    ),
+
+                    "Date": (
+                        context.get("race_date")
+                        or context.get("date")
+                    ),
+
+                    "Race Name": context.get("race_name"),
+
+                    "Race Type": (
+                        context.get("race_type")
+                        or context.get("type")
+                    ),
+
+                    "Distance": (
+                        context.get("distance")
+                        or context.get("distance_f")
+                    ),
+
+                    "Going": context.get("going"),
+
+                    "Class": context.get("class"),
+
+                    "Age Band": context.get("age_band"),
+
+                    "Prize": context.get("prize"),
+
+                    "Runners": race_runners
+
+                }
+
+                races.append(race_record)
+
+            return
+
+        for key, value in obj.items():
+
+            if isinstance(value, (dict, list)):
+                walk(value, context)
+
+    root = payload.get("data", payload)
+
+    walk(root)
+
+    return races
+
+
+# ==========================================
+# STAGE 1 - API CONNECTION
+# ==========================================
+
+st.header("1. Live racecards")
 
 today = datetime.now(
     ZoneInfo("Europe/London")
 ).date()
 
-st.header("1. Racing data")
-
 st.write(
-    f"Today's date: {today.strftime('%d %B %Y')}"
+    f"Today: {today.strftime('%d %B %Y')}"
 )
 
 race_day = st.radio(
     "Select racecards",
     ["Today", "Tomorrow"],
     horizontal=True
-)
-
-# ==========================================
-# API CONNECTION
-# ==========================================
-
-API_URL = (
-    "https://api.theracingapi.com/v1/racecards/free"
 )
 
 if st.button(
@@ -87,46 +265,30 @@ if st.button(
             "RACING_API_PASSWORD"
         ]
 
-        params = {
-            "day": race_day.lower(),
-            "region_codes": ["gb", "ire"]
-        }
+        response = requests.get(
 
-        with st.spinner(
-            "Connecting to The Racing API..."
-        ):
+            "https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fapi.theracingapi.com%2Fv1%2Fracecards%2Ffree&data=05%7C02%7Ccsteele3%40anglianwater.co.uk%7C461edb87d178428c444008df60f0a20f%7Ce7ba1d022aa248d58185e3dc6bf7b86d%7C0%7C0%7C639336258783966345%7CUnknown%7CTWFpbGZsb3d8eyJFbXB0eU1hcGkiOnRydWUsIlYiOiIwLjAuMDAwMCIsIlAiOiJXaW4zMiIsIkFOIjoiTWFpbCIsIldUIjoyfQ%3D%3D%7C0%7C%7C%7C&sdata=JisQwCEcadEDG0jSF7%2FHBHYNQc9E5Lqg%2FUV1o5lKTUA%3D&reserved=0",
 
-            response = requests.get(
-                API_URL,
-                params=params,
-                auth=(username, password),
-                timeout=30
-            )
+            params={
+                "day": race_day.lower(),
+                "region_codes": ["gb", "ire"]
+            },
+
+            auth=(username, password),
+
+            timeout=30
+
+        )
 
         if response.status_code == 401:
 
-            st.error(
-                "Authentication failed. "
-                "Check your API username and password."
-            )
+            st.error("API authentication failed.")
 
             st.stop()
 
         if response.status_code == 403:
 
-            st.error(
-                "Your account does not have access "
-                "to this endpoint."
-            )
-
-            st.stop()
-
-        if response.status_code == 429:
-
-            st.error(
-                "API rate limit reached. "
-                "Please wait before trying again."
-            )
+            st.error("API access denied.")
 
             st.stop()
 
@@ -138,37 +300,25 @@ if st.button(
 
         st.session_state["racecard_day"] = race_day
 
-        st.success(
-            "Successfully connected to The Racing API!"
-        )
+        st.success("API connection successful.")
 
     except KeyError:
 
         st.error(
-            "API credentials missing. "
-            "Check Streamlit Secrets."
-        )
-
-    except requests.exceptions.Timeout:
-
-        st.error(
-            "The API request timed out. Try again."
+            "API credentials missing from Streamlit Secrets."
         )
 
     except requests.exceptions.RequestException as e:
 
-        st.error(
-            f"API connection failed: {e}"
-        )
+        st.error(f"API connection error: {e}")
 
     except ValueError:
 
-        st.error(
-            "The API returned invalid JSON."
-        )
+        st.error("Invalid API JSON response.")
+
 
 # ==========================================
-# DISPLAY RESULTS
+# STAGE 2 - EXTRACT RACE CARDS
 # ==========================================
 
 if "racecard_data" in st.session_state:
@@ -177,54 +327,149 @@ if "racecard_data" in st.session_state:
 
     st.divider()
 
-    st.header("2. Retrieved racecards")
+    st.header("2. Extracted racecards")
 
-    st.success(
-        f"Loaded {st.session_state['racecard_day']} racecards."
-    )
+    races = extract_races(payload)
 
-    st.json(payload)
+    if not races:
 
-    # Download original API response
+        st.warning(
+            "No races or runners were identified. "
+            "Inspect the original JSON response below."
+        )
 
-    json_download = json.dumps(
-        payload,
-        indent=4,
-        default=str
-    )
+    else:
 
-    st.download_button(
-        label="Download original racecard data",
-        data=json_download,
-        file_name="edgefinder_racecards.json",
-        mime="application/json",
-        use_container_width=True
-    )
+        total_runners = sum(
+            len(race["Runners"])
+            for race in races
+        )
 
-    # Basic response information
+        col1, col2, col3 = st.columns(3)
 
-    st.header("3. Connection checks")
+        col1.metric("Races found", len(races))
 
-    st.metric(
-        "API connection",
-        "Successful"
-    )
+        col2.metric("Runners found", total_runners)
 
-    st.metric(
-        "Selected day",
-        st.session_state["racecard_day"]
-    )
+        col3.metric(
+            "Race date",
+            st.session_state["racecard_day"]
+        )
 
-    st.caption(
-        "Original API response preserved for Stage 2."
-    )
+        st.success(
+            "Racecard extraction completed."
+        )
 
-else:
+        # ==================================
+        # DISPLAY EACH RACE
+        # ==================================
 
-    st.info(
-        "Select Today or Tomorrow and press "
-        "LOAD RACE CARDS to begin."
-    )
+        for index, race in enumerate(races):
+
+            course = race["Course"] or "Unknown course"
+
+            race_time = race["Time"] or "Unknown time"
+
+            title = (
+                f"{race_time} | {course} | "
+                f"{race['Race Name'] or 'Race'}"
+            )
+
+            with st.expander(
+                title,
+                expanded=(index == 0)
+            ):
+
+                a, b, c = st.columns(3)
+
+                a.metric(
+                    "Distance",
+                    race["Distance"] or "Unknown"
+                )
+
+                b.metric(
+                    "Going",
+                    race["Going"] or "Unknown"
+                )
+
+                c.metric(
+                    "Declared runners",
+                    len(race["Runners"])
+                )
+
+                st.write(
+                    f"**Race type:** {race['Race Type'] or 'Unknown'}"
+                )
+
+                st.write(
+                    f"**Class:** {race['Class'] or 'Unknown'}"
+                )
+
+                st.write(
+                    f"**Prize:** {race['Prize'] or 'Unknown'}"
+                )
+
+                runner_df = pd.DataFrame(
+                    race["Runners"]
+                )
+
+                st.dataframe(
+                    runner_df,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+        # ==================================
+        # EXPORT ALL RUNNERS
+        # ==================================
+
+        all_runners = []
+
+        for race in races:
+
+            for runner in race["Runners"]:
+
+                record = {
+                    "Race ID": race["Race ID"],
+                    "Course": race["Course"],
+                    "Time": race["Time"],
+                    "Date": race["Date"],
+                    "Race Name": race["Race Name"],
+                    "Race Type": race["Race Type"],
+                    "Distance": race["Distance"],
+                    "Going": race["Going"]
+                }
+
+                record.update(runner)
+
+                all_runners.append(record)
+
+        export_df = pd.DataFrame(all_runners)
+
+        st.divider()
+
+        st.header("3. Download racecard data")
+
+        st.download_button(
+            "Download all runners CSV",
+
+            export_df.to_csv(index=False).encode("utf-8"),
+
+            "edgefinder_runners.csv",
+
+            "text/csv",
+
+            use_container_width=True
+        )
+
+    # ==================================
+    # RAW JSON
+    # ==================================
+
+    with st.expander("Inspect original API response"):
+
+        st.json(payload)
+
 
 # ==========================================
 # FOOTER
@@ -233,6 +478,6 @@ else:
 st.divider()
 
 st.caption(
-    "EdgeFinder Racing V2 | Stage 1 | "
-    "Live API connection | Research prototype"
+    "EdgeFinder Racing V2 | Stage 2 | "
+    "Automatic racecard extraction"
 )
