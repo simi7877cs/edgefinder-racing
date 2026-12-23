@@ -23,12 +23,12 @@ API_URL = "https://api.theracingapi.com/v1/racecards/free"
 
 
 def get_credentials():
- try:
- username = st.secrets["RACING_API_USERNAME"]
- password = st.secrets["RACING_API_PASSWORD"]
- return username, password
+    try:
+        username = st.secrets["RACING_API_USERNAME"]
+        password = st.secrets["RACING_API_PASSWORD"]
+        return username, password
  except Exception:
- return None, None
+        return None, None
 
 
 def safe_number(value):
