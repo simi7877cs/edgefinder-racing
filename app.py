@@ -2,6 +2,7 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
+import requests
 from io import BytesIO
 
 st.set_page_config(page_title="EdgeFinder Racing", page_icon="🏇", layout="wide")
@@ -20,7 +21,78 @@ with st.sidebar:
                             help="Lower values concentrate probability on top-rated runners. This is a display/model parameter, not fitted calibration.")
     simulations = st.select_slider("Finishing-order simulations", options=[1000, 2500, 5000, 10000], value=5000)
     st.caption("V1 does not place bets or connect to bookmaker accounts.")
+st.subheader("🏇 Live Racing Data")
 
+race_date = st.date_input("Select racing date")
+
+if st.button("Load Racing Data"):
+    try:
+        api_key = st.secrets["HORSE_RACING_API_KEY"]
+
+        url = (
+            "https://api.horseracingapi.co.uk/v1/racecards/"
+            f"{race_date.isoformat()}"
+        )
+
+        response = requests.get(
+            url,
+            headers={"X-API-Key": api_key},
+            timeout=20
+        )
+
+        response.raise_for_status()
+        data = response.json()
+
+        meetings = data.get("data", [])
+
+        if not isinstance(meetings, list):
+            st.error("Unexpected API response format.")
+
+        elif not meetings:
+            st.warning("No race meetings returned for this date.")
+
+        else:
+            st.success(
+                f"Successfully retrieved {len(meetings)} race meetings."
+            )
+
+            rows = []
+
+            for meeting in meetings:
+                for race in meeting.get("races", []):
+                    rows.append({
+                        "Course": meeting.get("course"),
+                        "Time": race.get("time"),
+                        "Race": race.get("name"),
+                        "Type": race.get("run_type"),
+                        "Distance": race.get("distance"),
+                        "Going": race.get("going"),
+                        "Runners": race.get("runners"),
+                        "Race ID": race.get("race_id")
+                    })
+
+            if rows:
+                st.dataframe(
+                    pd.DataFrame(rows),
+                    use_container_width=True,
+                    hide_index=True
+                )
+            else:
+                st.warning("No races found in the returned meetings.")
+
+    except requests.exceptions.HTTPError as e:
+        st.error(
+            f"API request failed: HTTP {e.response.status_code}"
+        )
+
+    except requests.exceptions.RequestException:
+        st.error("Could not connect to the racing data provider.")
+
+    except KeyError:
+        st.error("API key not found in Streamlit Secrets.")
+
+    except ValueError:
+        st.error("The API did not return valid JSON.")
 st.subheader("1. Import a racecard")
 st.write("Upload a CSV containing one row per runner. A sample template is available below.")
 template = pd.DataFrame([{
