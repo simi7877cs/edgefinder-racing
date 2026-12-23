@@ -82,15 +82,13 @@ REQUIRED = [
 
 def pick(data, keys, default=None):
 
- for key in keys:
- value = data.get(key)
+    for key in keys:
+        value = data.get(key)
 
- if value is not None and value != "":
- return value
+        if value is not None and value != "":
+            return value
 
- return default
-
-
+    return default
 def decimal_odds(value):
 
  if isinstance(value, dict):
