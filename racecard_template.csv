@@ -1,0 +1,2 @@
+race_id,race_date,course,race_time,race_type,horse,odds_decimal,official_rating,speed_rating,recent_form_score,course_distance_score,going_score,pace_score,trainer_14d_sr,jockey_14d_sr,days_since_run,weight_lbs,places,place_fraction,finishing_position
+EXAMPLE_2026-12-23_1300_ABC,2026-12-23,Example course,13:00,flat,Example Runner 1,4.0,82,78,7,6,7,6,0.15,0.12,21,130,3,0.2,
