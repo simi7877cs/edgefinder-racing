@@ -62,21 +62,38 @@ api_day = st.radio(
 )
 
 if st.button("Load racecards", type="primary"):
+ try:
+ username = st.secrets["RACING_API_USERNAME"]
+ password = st.secrets["RACING_API_PASSWORD"]
 
-    try:
-        username = st.secrets["RACING_API_USERNAME"]
-        password = st.secrets["RACING_API_PASSWORD"]
+ day_value = (
+ "today" if api_day == "Today" else "tomorrow"
+ )
 
-        day_value = (
-            "today" if api_day == "Today" else "tomorrow"
-        )
+ response = requests.get(
+ "https://api.theracingapi.com/v1/racecards/free",
+ params={"day": day_value},
+ auth=(username, password),
+ timeout=30
+ )
 
-        response = requests.get(
-            "https://api.theracingapi.com/v1/racecards/free",
-            params={"day": day_value},
-            auth=(username, password),
-            timeout=30
-        )
+ response.raise_for_status()
+ payload = response.json()
+
+ st.session_state["api_payload"] = payload
+ st.success("Racecard request completed.")
+
+ except requests.exceptions.HTTPError as e:
+ st.error(f"API HTTP error: {e}")
+
+ except requests.exceptions.RequestException as e:
+ st.error(f"API connection failed: {e}")
+
+ except KeyError:
+ st.error("API credentials missing from Streamlit Secrets.")
+
+ except ValueError:
+ st.error("API returned invalid JSON.")
  params={"day": day_value},
  auth=(username, password),
  timeout=30
