@@ -104,10 +104,24 @@ if st.button("Load Racing Data"):
             else:
                 st.warning("No races found in the returned meetings.")
 
-    except requests.exceptions.HTTPError as e:
-        st.error(
-            f"API request failed: HTTP {e.response.status_code}"
-        )
+   except requests.exceptions.HTTPError as e:
+    st.error(
+        f"API request failed: HTTP {e.response.status_code}"
+    )
+
+    try:
+        error_data = e.response.json()
+
+        safe_error = {
+            "error": error_data.get("error"),
+            "code": error_data.get("code"),
+            "message": error_data.get("message")
+        }
+
+        st.json(safe_error)
+
+    except (ValueError, AttributeError):
+        st.warning("No structured API error details available.")
 
     except requests.exceptions.RequestException:
         st.error("Could not connect to the racing data provider.")
